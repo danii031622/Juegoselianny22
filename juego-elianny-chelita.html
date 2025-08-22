@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Juego de Elianny y Chelita</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f59e0b">
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("service-worker.js").catch(console.error);
+    });
+  }
+</script>
+<style>
+  :root{
+    --bg1:#111827;
+    --bg2:#0b1220;
+    --card:#1f2937;
+    --acc:#f59e0b;
+    --acc2:#a78bfa;
+    --txt:#f9fafb;
+    --muted:#9ca3af;
+    --ok:#10b981;
+    --danger:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    color:var(--txt);
+    background: radial-gradient(1200px 600px at 10% 10%, #1c2541 0%, var(--bg1) 45%, var(--bg2) 100%),
+                radial-gradient(800px 400px at 90% 90%, #0b3d91 0%, transparent 60%);
+    background-attachment: fixed;
+  }
+  header{
+    padding:16px;
+    text-align:center;
+    background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    border-bottom:1px solid rgba(255,255,255,0.08);
+    position:sticky; top:0; backdrop-filter: blur(6px);
+  }
+  h1{
+    margin:8px 0 0 0;
+    font-size: clamp(20px, 5vw, 34px);
+    letter-spacing: .5px;
+  }
+  header p{margin:6px 0 0 0; color:var(--muted); font-size:14px}
+  .container{max-width:960px; margin:0 auto; padding:16px}
+  .panel{
+    background: rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:16px;
+    padding:16px;
+  }
+  .row{display:flex; gap:12px; flex-wrap:wrap}
+  .col{flex:1 1 240px}
+  input, select, button, textarea{
+    width:100%;
+    padding:12px 14px;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.15);
+    background:#0f172a;
+    color:var(--txt);
+    font-size:16px;
+    outline:none;
+  }
+  button{
+    cursor:pointer; font-weight:700; letter-spacing:.3px;
+    background:linear-gradient(135deg, var(--acc), #f97316);
+    border:none;
+    transition: transform .05s ease, box-shadow .2s ease, filter .2s ease;
+    box-shadow: 0 8px 20px rgba(245,158,11,.25);
+  }
+  button:hover{filter: brightness(1.04)}
+  button:active{transform: translateY(1px)}
+  .btn-secondary{
+    background:linear-gradient(135deg, #6366f1, var(--acc2));
+    box-shadow: 0 8px 20px rgba(99,102,241,.25);
+  }
+  .btn-ghost{
+    background: rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.14);
+    box-shadow:none; font-weight:600;
+  }
+  .score{
+    display:flex; gap:10px; align-items:center; justify-content:space-between;
+    padding:10px; border-radius:12px; background:rgba(255,255,255,.05)
+  }
+  .score b{font-size: clamp(16px, 4vw, 24px)}
+  .tag{display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; color:#111827; background:#fbbf24; font-weight:800; text-transform:uppercase; letter-spacing:.5px}
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+    border:1px solid rgba(255,255,255,0.12);
+    border-radius:16px; padding:16px; position:relative; overflow:hidden;
+  }
+  .card h3{margin:0 0 8px 0}
+  .big{
+    font-size: clamp(18px, 3.6vw, 22px);
+    line-height:1.45;
+  }
+  .center{text-align:center}
+  .wheel{
+    aspect-ratio:1/1;
+    width:min(92vw, 420px);
+    margin: 12px auto;
+    border-radius:50%;
+    border:10px solid rgba(255,255,255,.08);
+    position:relative;
+    overflow:hidden;
+    box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    transition: transform 1s ease;
+  }
+  .slice{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; text-transform:uppercase; font-size:13px;
+    color:#111827;
+  }
+  .pointer{
+    width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent;
+    border-bottom:18px solid var(--acc);
+    margin:0 auto 6px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.4));
+  }
+  .deck{display:grid; grid-template-columns: 1fr; gap:12px}
+  .flex{display:flex; gap:8px; flex-wrap:wrap}
+  .hidden{display:none !important}
+  .timer{font-variant-numeric: tabular-nums; font-weight:800; font-size:24px}
+  .toast{
+    position:fixed; right:12px; bottom:12px; background:#111827; border:1px solid rgba(255,255,255,.1);
+    padding:10px 14px; border-radius:10px; color:var(--txt); z-index:5; opacity:.98
+  }
+  .credits{color:var(--muted); font-size:12px; text-align:center; margin-top:12px}
+</style>
+</head>
+<body>
+  <header>
+    <span class="tag">Juego para hermanas</span>
+    <h1>🎉 Elianny & Chelita</h1>
+    <p>Trivia + Retos + Adivinanzas • Turnos, puntajes y caja de ideas personalizadas</p>
+  </header>
+
+  <div class="container">
+    <div class="panel" id="setup">
+      <div class="row">
+        <div class="col">
+          <label>Nombre Jugadora 1</label>
+          <input id="p1" value="Elianny" />
+        </div>
+        <div class="col">
+          <label>Nombre Jugadora 2</label>
+          <input id="p2" value="Chelita" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <label>Modo</label>
+          <select id="mode">
+            <option value="mix">Mezcla (todo)</option>
+            <option value="pregunta">Preguntas</option>
+            <option value="reto">Retos</option>
+            <option value="adivinanza">Adivinanzas</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>Tiempo por turno (seg)</label>
+          <input id="secs" type="number" value="40" min="10" max="300" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <button id="start">👉 Empezar partida</button>
+        </div>
+        <div class="col">
+          <button class="btn-secondary" id="addCustom">➕ Agregar idea personalizada</button>
+        </div>
+      </div>
+      <p class="credits">Consejo: también puedes jugar por videollamada. Este juego funciona sin internet una vez abierto.</p>
+    </div>
+
+    <div class="panel hidden" id="board">
+      <div class="row">
+        <div class="col">
+          <div class="score">
+            <b id="n1">Elianny</b>
+            <div class="flex">
+              <button class="btn-ghost" data-plus="1">+1</button>
+              <button class="btn-ghost" data-minus="1">-1</button>
+              <span id="s1">0</span>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="score">
+            <b id="n2">Chelita</b>
+            <div class="flex">
+              <button class="btn-ghost" data-plus="2">+1</button>
+              <button class="btn-ghost" data-minus="2">-1</button>
+              <span id="s2">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="center">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel" aria-label="ruleta"></div>
+        <button id="spin">🎲 Girar</button>
+        <p class="credits">Toca “Girar” para sacar una carta aleatoria del modo elegido.</p>
+      </div>
+
+      <div class="deck" id="deck"></div>
+
+      <div class="row">
+        <div class="col">
+          <button class="btn-secondary" id="next">Siguiente turno ➜</button>
+        </div>
+        <div class="col">
+          <button class="btn-ghost" id="reset">Reiniciar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="custom">
+      <h3>➕ Agregar idea personalizada</h3>
+      <div class="row">
+        <div class="col">
+          <label>Tipo</label>
+          <select id="customType">
+            <option value="pregunta">Pregunta</option>
+            <option value="reto">Reto</option>
+            <option value="adivinanza">Adivinanza</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <label>Texto</label>
+          <textarea id="customText" rows="3" placeholder="Escribe tu idea aquí..."></textarea>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col"><button id="saveCustom">Guardar</button></div>
+        <div class="col"><button class="btn-ghost" id="cancelCustom">Cancelar</button></div>
+      </div>
+      <p class="credits">Las ideas se guardan en este dispositivo (localStorage).</p>
+    </div>
+
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+<script>
+const $ = sel => document.querySelector(sel);
+const $$ = sel => [...document.querySelectorAll(sel)];
+const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden"); setTimeout(()=> t.classList.add("hidden"), 1800); };
+
+const base = {
+  pregunta: [
+    "¿Cuál fue nuestro viaje favorito juntas y por qué?",
+    "Menciona 3 cosas que nos hacen reír siempre.",
+    "¿Qué canción nos recuerda a la infancia?",
+    "¿Qué comida preparo mejor yo que tú?",
+    "Cuenta un recuerdo vergonzoso (sin pena 😜).",
+    "¿Cuál es la serie o novela que podríamos ver mil veces?",
+    "Completa: 'Algo que admiro de ti es ___'.",
+    "¿Qué apodo tierno nos hemos puesto?",
+    "¿Qué meta quieres cumplir este año?",
+    "¿Qué cosa te hace pensar en mí al instante?",
+    "¿Qué película nos hizo llorar más?",
+    "¿Cuál es tu emoji más usado y por qué?",
+    "Si hoy pudiéramos teletransportarnos, ¿a dónde iríamos?",
+    "¿Qué hábito te gustaría que yo imitara de ti?",
+    "¿Cuál es nuestro chiste interno favorito?",
+    "¿Qué plato típico te representa?",
+    "Si hacemos un negocio juntas, ¿de qué sería?",
+    "Dime una cualidad mía que valoras mucho.",
+    "¿Qué te gustaría que hagamos más seguido?",
+    "Recuerdo corto: 'La vez que casi…'"
+  ],
+  reto: [
+    "Imita a un personaje por 10 segundos.",
+    "Envía/di un audio cantando el coro de una canción.",
+    "Haz una pose de modelo y sostén 5 segundos.",
+    "Habla en rimas por 30 segundos.",
+    "Haz 10 jumping jacks o 10 sentadillas (elige).",
+    "Cambia tu fondo de pantalla por una foto graciosa por 1 hora.",
+    "Escribe un mini poema para tu hermana.",
+    "Haz una llamada falsa de vendedor por 20 segundos.",
+    "Habla con acento español/argentino por 1 minuto.",
+    "Dibuja con los ojos cerrados y muestra el resultado.",
+    "Baila 20 segundos sin música.",
+    "Cambia tu nombre en la app de chat a 'La Mejor Hermana' por hoy.",
+    "Cuenta un secreto inofensivo.",
+    "Habla en susurros por un turno.",
+    "Haz una foto con algo rojo y envíala.",
+    "Haz un cumplido creativo a tu hermana (no repetido).",
+    "Pon tu cara más rara y captura pantalla.",
+    "Muestra tu objeto favorito del cuarto y di por qué.",
+    "Crea un apretón de manos nuevo en 30s.",
+    "Cuenta un chiste y que el otro califique (0-10)."
+  ],
+  adivinanza: [
+    "Blanca por dentro, verde por fuera. Si quieres que te lo diga, espera. (La pera)",
+    "Agua pasa por mi casa, cate de mi corazón… (El aguacate)",
+    "Oro parece, plata no es… (El plátano)",
+    "Vuelo de noche, duermo de día y nunca verás plumas en el ala mía. (El murciélago)",
+    "Tiene dientes y no come, tiene cabeza y no es hombre. (El ajo)",
+    "Va y viene, viene y va, y en el sitio siempre está. (El columpio)",
+    "Si me nombras desaparezco. (El silencio)",
+    "Todos me pisan a mí, pero yo no piso a nadie. (El suelo)",
+    "Cuanto más me quitas, más grande soy. (Un agujero)",
+    "Sube y baja y no es escalera. (El columpio)",
+    "Va por el agua y no se moja. (La sombra)",
+    "Tiene patas y no puede andar. (La mesa)",
+    "Cae al agua y no se moja. (La sombra)",
+    "Entra duro y seco, sale blando y mojado. (El pan en la leche 😅)",
+    "Lava la cara sin jabón. (El agua)",
+    "¿Qué pesa más, un kilo de plumas o de hierro? (Pesan igual)",
+    "Es tuyo, pero lo usan más los demás. (Tu nombre)",
+    "Siempre corre y no tiene pies. (El tiempo)",
+    "Va por el campo sin moverse. (La cerca)",
+    "Tiene hojas pero no es árbol. (El libro)"
+  ]
+};
+
+const loadCustom = () => {
+  const raw = localStorage.getItem("eli-che-custom");
+  if(!raw) return {pregunta:[], reto:[], adivinanza:[]};
+  try{ const obj = JSON.parse(raw);
+    return {pregunta: obj.pregunta||[], reto: obj.reto||[], adivinanza: obj.adivinanza||[]};
+  } catch(e){ return {pregunta:[], reto:[], adivinanza:[]}; }
+};
+const saveCustom = (obj) => localStorage.setItem("eli-che-custom", JSON.stringify(obj));
+
+let custom = loadCustom();
+let turn = 1;
+let timerId = null;
+let secsLeft = 0;
+let spinning = false;
+
+const sectors = [
+  {k:"pregunta", label:"Pregunta"},
+  {k:"reto", label:"Reto"},
+  {k:"adivinanza", label:"Adivinanza"},
+  {k:"pregunta", label:"Pregunta"},
+  {k:"reto", label:"Reto"},
+  {k:"adivinanza", label:"Adivinanza"}
+];
+const colors = ["#fde68a","#a7f3d0","#c7d2fe","#fca5a5","#93c5fd","#f9a8d4"];
+const wheel = document.querySelector("#wheel");
+function drawWheel(){
+  wheel.innerHTML = "";
+  const n = sectors.length;
+  for(let i=0;i<n;i++){
+    const slice = document.createElement("div");
+    slice.className = "slice";
+    slice.style.background = colors[i%colors.length];
+    slice.style.clipPath = `polygon(50% 50%, 0% 0%, 100% 0%)`;
+    slice.style.transformOrigin = "50% 50%";
+    const angle = (360/n)*i;
+    slice.style.transform = `rotate(${angle}deg) skewY(${90 - (360/n)}deg)`;
+    const label = document.createElement("div");
+    label.textContent = sectors[i].label;
+    label.style.transform = `skewY(${-(90 - (360/n))}deg) rotate(${(360/n)/2}deg)`;
+    wheel.appendChild(slice);
+    slice.appendChild(label);
+  }
+}
+drawWheel();
+
+function makeCard(type, text){
+  const el = document.createElement("div");
+  el.className = "card";
+  const h = document.createElement("h3");
+  h.innerHTML = (type==="pregunta"?"❓ Pregunta": type==="reto"?"🔥 Reto":"🧩 Adivinanza");
+  const p = document.createElement("p");
+  p.className = "big"; p.textContent = text;
+  const ctl = document.createElement("div");
+  ctl.className = "flex";
+  const timer = document.createElement("span");
+  timer.className = "timer"; timer.textContent = "⏱";
+  const done = document.createElement("button"); done.textContent = "✔ Cumplido (+1)";
+  const skip = document.createElement("button"); skip.textContent = "↻ Otra carta"; skip.className = "btn-ghost";
+  ctl.append(timer, done, skip);
+  el.append(h,p,ctl);
+  done.addEventListener("click", ()=> {
+    const sid = turn===1? "#s1":"#s2";
+    const scoreEl = document.querySelector(sid);
+    scoreEl.textContent = (parseInt(scoreEl.textContent||"0")+1).toString();
+    toast(`Punto para ${turn===1?document.querySelector("#n1").textContent:document.querySelector("#n2").textContent} 🎉`);
+    stopTimer();
+  });
+  skip.addEventListener("click", ()=> { stopTimer(); drawOne(currentMode()); });
+  el.dataset.timer = "1"; el._timerEl = timer;
+  return el;
+}
+
+function startTimer(seconds){
+  stopTimer();
+  secsLeft = seconds;
+  const active = document.querySelector("#deck").firstElementChild;
+  const tEl = active? active._timerEl : null;
+  const tick = () => {
+    if(!tEl) return;
+    tEl.textContent = "⏱ " + secsLeft + "s";
+    if(secsLeft<=0){ stopTimer(); toast("⏰ Tiempo!"); }
+    secsLeft--;
+  };
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+
+function poolByMode(mode){
+  const joined = m => [...base[m], ...custom[m]];
+  if(mode==="mix"){
+    return [
+      ...joined("pregunta").map(x=>({type:"pregunta", text:x})),
+      ...joined("reto").map(x=>({type:"reto", text:x})),
+      ...joined("adivinanza").map(x=>({type:"adivinanza", text:x}))
+    ];
+  } else { return joined(mode).map(x=>({type:mode, text:x})); }
+}
+function currentMode(){ return document.querySelector("#mode").value; }
+
+function drawOne(mode){
+  const deck = document.querySelector("#deck");
+  deck.innerHTML = "";
+  const pool = poolByMode(mode);
+  if(pool.length===0){
+    const warn = document.createElement("div");
+    warn.className="card";
+    warn.innerHTML = "<p class='big'>No hay elementos en este modo. Agrega algunos en 'Agregar idea personalizada'.</p>";
+    deck.appendChild(warn);
+    return;
+  }
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  const card = makeCard(item.type, item.text);
+  deck.appendChild(card);
+  startTimer(parseInt(document.querySelector("#secs").value||"40",10));
+}
+
+document.querySelector("#spin").addEventListener("click", ()=> {
+  if(spinning) return;
+  spinning = true;
+  const rot = 360*3 + Math.floor(Math.random()*360);
+  wheel.style.transition = "transform 1.2s cubic-bezier(.2,.8,.2,1)";
+  wheel.style.transform = `rotate(${rot}deg)`;
+  setTimeout(()=> { spinning = false; drawOne(currentMode()); }, 1250);
+});
+
+[...document.querySelectorAll("[data-plus]")].forEach(b=> b.addEventListener("click", e=>{
+  const id = e.currentTarget.getAttribute("data-plus");
+  const el = id==="1"? document.querySelector("#s1"): document.querySelector("#s2");
+  el.textContent = (parseInt(el.textContent||"0")+1).toString();
+}));
+[...document.querySelectorAll("[data-minus]")].forEach(b=> b.addEventListener("click", e=>{
+  const id = e.currentTarget.getAttribute("data-minus");
+  const el = id==="1"? document.querySelector("#s1"): document.querySelector("#s2");
+  el.textContent = Math.max(0, parseInt(el.textContent||"0")-1).toString();
+}));
+
+document.querySelector("#next").addEventListener("click", ()=> {
+  turn = turn===1?2:1;
+  toast(`Turno de ${turn===1?document.querySelector("#n1").textContent:document.querySelector("#n2").textContent} ➜`);
+  stopTimer();
+  drawOne(currentMode());
+});
+
+document.querySelector("#reset").addEventListener("click", ()=> {
+  if(confirm("¿Reiniciar puntajes y turno?")){
+    document.querySelector("#s1").textContent="0"; document.querySelector("#s2").textContent="0"; turn=1;
+    stopTimer(); document.querySelector("#deck").innerHTML="";
+    toast("Reiniciado");
+  }
+});
+
+document.querySelector("#start").addEventListener("click", ()=> {
+  document.querySelector("#n1").textContent = (document.querySelector("#p1").value.trim()||"Jugadora 1");
+  document.querySelector("#n2").textContent = (document.querySelector("#p2").value.trim()||"Jugadora 2");
+  document.querySelector("#setup").classList.add("hidden");
+  document.querySelector("#board").classList.remove("hidden");
+  drawOne(currentMode());
+  toast(`Empieza ${document.querySelector("#n1").textContent} 🤍`);
+});
+
+document.querySelector("#addCustom").addEventListener("click", ()=> {
+  document.querySelector("#custom").classList.remove("hidden");
+  window.scrollTo({top: document.body.scrollHeight, behavior:"smooth"});
+});
+document.querySelector("#cancelCustom").addEventListener("click", ()=> document.querySelector("#custom").classList.add("hidden"));
+document.querySelector("#saveCustom").addEventListener("click", ()=> {
+  const type = document.querySelector("#customType").value;
+  const text = document.querySelector("#customText").value.trim();
+  if(!text){ toast("Escribe algo ✍️"); return; }
+  custom[type].push(text);
+  saveCustom(custom);
+  document.querySelector("#customText").value="";
+  document.querySelector("#custom").classList.add("hidden");
+  toast("Guardado ✅");
+});
+</script>
+</body>
+</html>
